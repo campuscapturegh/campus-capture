@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -57,7 +58,24 @@ h2 {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  font-size: 35px;
+  z-index: 5;
+  overflow: hidden;
+  font-family: "Apple Color Emoji", "Segoe UI Emoji",
+               "Noto Color Emoji", "Android Emoji", sans-serif;
+}
+
+.sticker-item {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-family: "Apple Color Emoji", "Segoe UI Emoji",
+               "Noto Color Emoji", "Android Emoji", sans-serif;
+  font-size: clamp(28px, 7vw, 55px);
+  line-height: 1;
+  white-space: nowrap;
+  filter: drop-shadow(2px 3px 3px rgba(0,0,0,.45));
 }
 
 .action {
@@ -125,6 +143,9 @@ h2 {
   padding: 8px 12px;
   background: white;
   cursor: pointer;
+  font-family: Arial, "Apple Color Emoji",
+               "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  font-size: 14px;
 }
 
 .addon.active {
@@ -148,6 +169,10 @@ h2 {
 
   .action {
     padding: 10px;
+  }
+
+  .sticker-item {
+    font-size: clamp(25px, 9vw, 42px);
   }
 }
 </style>
@@ -201,6 +226,9 @@ h2 {
   <div id="filters"></div>
 
   <h3>✨ Add Stickers & Effects</h3>
+  <p class="status">
+    Select one or more stickers to add them to your picture.
+  </p>
   <div class="addons" id="addons"></div>
 
   <div class="controls">
@@ -363,6 +391,10 @@ function setPhoto(src) {
       "Photo ready! Choose your favorite filter and stickers.";
   };
 
+  image.onerror = function() {
+    statusText.textContent = "Unable to load this picture. Try another photo.";
+  };
+
   image.src = src;
 }
 
@@ -374,6 +406,11 @@ document.getElementById("uploadPhoto").onchange = function(event) {
   const file = event.target.files[0];
 
   if (!file) return;
+
+  if (!file.type.startsWith("image/")) {
+    statusText.textContent = "Please select a valid image.";
+    return;
+  }
 
   const reader = new FileReader();
 
@@ -392,12 +429,19 @@ function retake() {
   photo = null;
 
   preview.style.display = "none";
+  preview.removeAttribute("src");
+  preview.style.filter = "none";
 
   if (stream) {
     video.style.display = "block";
+  } else {
+    video.style.display = "none";
   }
 
   document.getElementById("saveBtn").disabled = true;
+  document.getElementById("uploadPhoto").value = "";
+
+  applyEffects();
 
   statusText.textContent = "Ready for another picture.";
 }
@@ -491,36 +535,40 @@ filters.forEach((filter,index) => {
 
 
 // 25 STICKERS AND ADDONS
+// Each sticker has a separate emoji and label.
 
 const addonList = [
 
-"✨ Sparkles",
-"❤️ Hearts",
-"⭐ Stars",
-"🦋 Butterfly",
-"🌸 Flowers",
-"☁️ Clouds",
-"🎀 Bow",
-"😎 Cool",
-"🥰 Cute",
-"📸 Film Frame",
-"💖 Love",
-"🌈 Rainbow",
-"🔥 Fire",
-"🌟 Shine",
-"🐻 Teddy",
-"🧸 Bear",
-"🌷 Tulips",
-"🍓 Strawberry",
-"🍒 Cherry",
-"🪄 Magic",
-"💫 Dazzle",
-"👑 Crown",
-"🕶️ Sunglasses",
-"💌 Love Letter",
-"📷 Campus Capture"
+{emoji:"✨", label:"Sparkles"},
+{emoji:"❤️", label:"Hearts"},
+{emoji:"⭐", label:"Stars"},
+{emoji:"🦋", label:"Butterfly"},
+{emoji:"🌸", label:"Flowers"},
+{emoji:"☁️", label:"Clouds"},
+{emoji:"🎀", label:"Bow"},
+{emoji:"😎", label:"Cool"},
+{emoji:"🥰", label:"Cute"},
+{emoji:"📸", label:"Film Frame"},
+{emoji:"💖", label:"Love"},
+{emoji:"🌈", label:"Rainbow"},
+{emoji:"🔥", label:"Fire"},
+{emoji:"🌟", label:"Shine"},
+{emoji:"🐻", label:"Teddy"},
+{emoji:"🧸", label:"Bear"},
+{emoji:"🌷", label:"Tulips"},
+{emoji:"🍓", label:"Strawberry"},
+{emoji:"🍒", label:"Cherry"},
+{emoji:"🪄", label:"Magic"},
+{emoji:"💫", label:"Dazzle"},
+{emoji:"👑", label:"Crown"},
+{emoji:"🕶️", label:"Sunglasses"},
+{emoji:"💌", label:"Love Letter"},
+{emoji:"📷", label:"Campus Capture"}
 
 ];
+
+
+// DISPLAY ADDONS
 
 const addonContainer = document.getElementById("addons");
 
@@ -529,7 +577,7 @@ addonList.forEach(item => {
   const button = document.createElement("button");
 
   button.className = "addon";
-  button.textContent = item;
+  button.textContent = item.emoji + " " + item.label;
 
   button.onclick = function() {
 
@@ -548,6 +596,23 @@ addonList.forEach(item => {
 });
 
 
+// GET STICKER POSITIONS
+
+function getStickerPosition(index, total) {
+
+  const columns = Math.min(5, total);
+  const rows = Math.ceil(total / columns);
+
+  const column = index % columns;
+  const row = Math.floor(index / columns);
+
+  return {
+    x: (column + 0.5) / columns * 100,
+    y: (row + 0.5) / rows * 100
+  };
+}
+
+
 // APPLY LIVE FILTERS AND STICKERS
 
 function applyEffects() {
@@ -555,19 +620,26 @@ function applyEffects() {
   const filter = filters[selectedFilter][1];
 
   video.style.filter = filter;
-  if (photo) preview.style.filter = filter;
+
+  if (photo) {
+    preview.style.filter = filter;
+  }
 
   stickerLayer.innerHTML = "";
 
-  selectedAddons.forEach((item,index) => {
+  const selected = Array.from(selectedAddons);
+
+  selected.forEach((item,index) => {
+
+    const position = getStickerPosition(index, selected.length);
 
     const sticker = document.createElement("span");
 
-    sticker.textContent = item;
-    sticker.style.position = "absolute";
-    sticker.style.left = (15 + (index % 4) * 23) + "%";
-    sticker.style.top = (15 + Math.floor(index / 4) * 20) + "%";
-    sticker.style.transform = "translate(-50%,-50%)";
+    sticker.className = "sticker-item";
+    sticker.textContent = item.emoji;
+
+    sticker.style.left = position.x + "%";
+    sticker.style.top = position.y + "%";
 
     stickerLayer.appendChild(sticker);
   });
@@ -576,39 +648,85 @@ function applyEffects() {
 
 // SAVE EDITED PHOTO
 
-function savePhoto() {
+async function savePhoto() {
 
   if (!photo) return;
 
-  const canvas = document.createElement("canvas");
+  const saveButton = document.getElementById("saveBtn");
 
-  canvas.width = photo.naturalWidth;
-  canvas.height = photo.naturalHeight;
+  saveButton.disabled = true;
+  statusText.textContent = "Preparing your edited photo...";
 
-  const ctx = canvas.getContext("2d");
+  try {
 
-  ctx.filter = filters[selectedFilter][1];
+    // Wait for available browser fonts.
 
-  ctx.drawImage(
-    photo, 0, 0, canvas.width, canvas.height
-  );
+    if (document.fonts && document.fonts.ready) {
+      await document.fonts.ready;
+    }
 
-  ctx.filter = "none";
+    const canvas = document.createElement("canvas");
 
-  selectedAddons.forEach((item,index) => {
+    canvas.width = photo.naturalWidth;
+    canvas.height = photo.naturalHeight;
 
-    const x = canvas.width * (0.15 + (index % 4) * 0.22);
-    const y = canvas.height * (0.15 + Math.floor(index / 4) * 0.18);
+    const ctx = canvas.getContext("2d");
 
-    ctx.font = Math.max(35, canvas.width * 0.08) + "px Arial";
-    ctx.fillText(item, x, y);
-  });
+    // Apply selected photo filter.
 
-  canvas.toBlob(function(blob) {
+    ctx.filter = filters[selectedFilter][1];
+
+    ctx.drawImage(
+      photo, 0, 0, canvas.width, canvas.height
+    );
+
+    ctx.filter = "none";
+
+    // Draw each selected emoji separately.
+
+    const selected = Array.from(selectedAddons);
+
+    const fontSize = Math.max(
+      35,
+      Math.min(canvas.width * 0.085, canvas.height * 0.12)
+    );
+
+    ctx.font = fontSize +
+      'px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    ctx.shadowColor = "rgba(0,0,0,0.45)";
+    ctx.shadowBlur = 5;
+    ctx.shadowOffsetX = 2;
+    ctx.shadowOffsetY = 3;
+
+    selected.forEach((item,index) => {
+
+      const position = getStickerPosition(index, selected.length);
+
+      const x = canvas.width * position.x / 100;
+      const y = canvas.height * position.y / 100;
+
+      ctx.fillText(item.emoji, x, y);
+    });
+
+    // Reset canvas shadows.
+
+    ctx.shadowColor = "transparent";
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 0;
+
+    // Export image.
+
+    const blob = await new Promise(resolve => {
+      canvas.toBlob(resolve, "image/jpeg", 0.95);
+    });
 
     if (!blob) {
-      statusText.textContent = "Unable to save. Please try again.";
-      return;
+      throw new Error("IMAGE_EXPORT_FAILED");
     }
 
     const url = URL.createObjectURL(blob);
@@ -621,12 +739,23 @@ function savePhoto() {
     link.click();
     link.remove();
 
-    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    setTimeout(() => URL.revokeObjectURL(url), 3000);
 
     statusText.textContent =
       "🎉 Your Campus Capture photo has been saved!";
 
-  }, "image/jpeg", 0.95);
+  } catch(error) {
+
+    console.error(error);
+
+    statusText.textContent =
+      "Unable to save your picture. Please try again.";
+
+  } finally {
+
+    saveButton.disabled = false;
+
+  }
 }
 
 </script>
