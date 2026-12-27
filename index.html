@@ -38,9 +38,11 @@ h2 { margin-top: 0; }
   display: flex;
   justify-content: center;
   align-items: center;
+  touch-action: pan-y;
 }
 
 #video, #photoPreview {
+  display: block;
   width: 100%;
   max-height: 60vh;
   object-fit: contain;
@@ -58,12 +60,46 @@ h2 { margin-top: 0; }
 
 .sticker-item {
   position: absolute;
-  width: clamp(28px, 8%, 65px);
-  height: auto;
+  width: 8.5%;
+  min-width: 30px;
+  max-width: 75px;
   aspect-ratio: 1;
-  object-fit: contain;
   transform: translate(-50%, -50%);
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-drag: none;
   filter: drop-shadow(2px 3px 3px rgba(0,0,0,.35));
+  border: 2px solid transparent;
+  border-radius: 8px;
+}
+
+.sticker-item:active {
+  cursor: grabbing;
+}
+
+.sticker-item.selected {
+  border: 2px dashed #ffffff;
+  background: rgba(255,255,255,.15);
+}
+
+.sticker-remove {
+  position: absolute;
+  width: 23px;
+  height: 23px;
+  border: none;
+  border-radius: 50%;
+  background: #e32636;
+  color: white;
+  font-size: 16px;
+  font-weight: bold;
+  line-height: 20px;
+  cursor: pointer;
+  z-index: 10;
+  padding: 0;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 1px 4px rgba(0,0,0,.5);
 }
 
 .action {
@@ -79,6 +115,7 @@ h2 { margin-top: 0; }
 
 .secondary { background: #66524a; }
 .confirm { background: #16743d; }
+.danger { background: #b32636; }
 
 .action:disabled {
   opacity: .45;
@@ -129,7 +166,7 @@ h2 { margin-top: 0; }
   font-size: 14px;
 }
 
-.addon.active {
+.addon:active {
   background: #25349d;
   color: white;
 }
@@ -139,14 +176,24 @@ h2 { margin-top: 0; }
   color: #574a40;
 }
 
+#stickerCount {
+  font-weight: bold;
+}
+
 @media(max-width:600px) {
   body { padding: 6px; }
   .panel { padding: 10px; }
   .action { padding: 10px; }
 
   .sticker-item {
-    width: 9%;
-    min-width: 25px;
+    width: 11%;
+    min-width: 27px;
+  }
+
+  .sticker-remove {
+    width: 21px;
+    height: 21px;
+    font-size: 14px;
   }
 }
 </style>
@@ -162,7 +209,7 @@ h2 { margin-top: 0; }
     Press Start Camera to begin!
   </p>
 
-  <div class="stage">
+  <div class="stage" id="stage">
 
     <video id="video" autoplay playsinline muted></video>
 
@@ -200,9 +247,30 @@ h2 { margin-top: 0; }
   <div id="filters"></div>
 
   <h3>✨ Add Stickers & Effects</h3>
+
   <p class="status">
-    Select stickers to decorate the edges of your photo.
+    Click an emoji to add one sticker. Click repeatedly to add more.
+    Drag stickers anywhere on your photo.
   </p>
+
+  <p class="status">
+    Stickers added: <span id="stickerCount">0</span>
+  </p>
+
+  <div class="controls">
+    <button class="action secondary"
+      onclick="removeSelectedSticker()"
+      id="removeSelectedBtn" disabled>
+      Remove Selected Sticker
+    </button>
+
+    <button class="action danger"
+      onclick="removeAllStickers()"
+      id="removeAllBtn" disabled>
+      Remove All Stickers
+    </button>
+  </div>
+
   <div class="addons" id="addons"></div>
 
   <div class="controls">
@@ -226,12 +294,17 @@ h2 { margin-top: 0; }
 let stream = null;
 let photo = null;
 let selectedFilter = 0;
-let selectedAddons = new Set();
+
+// Every sticker is stored separately.
+let stickers = [];
+let selectedStickerId = null;
+let nextStickerId = 1;
 
 const video = document.getElementById("video");
 const preview = document.getElementById("photoPreview");
 const stickerLayer = document.getElementById("stickers");
 const statusText = document.getElementById("status");
+const stage = document.getElementById("stage");
 
 
 // STOP CAMERA
@@ -353,16 +426,22 @@ function setPhoto(src) {
 
     photo = image;
 
+    // Start each new photo with an empty sticker collection.
+    stickers = [];
+    selectedStickerId = null;
+    nextStickerId = 1;
+
     preview.src = src;
     preview.style.display = "block";
     video.style.display = "none";
 
     document.getElementById("saveBtn").disabled = false;
 
+    updateStickerControls();
     applyEffects();
 
     statusText.textContent =
-      "Photo ready! Choose your favorite filter and stickers.";
+      "Photo ready! Add stickers, drag them, and choose your filter.";
   };
 
   image.onerror = function() {
@@ -401,6 +480,8 @@ document.getElementById("uploadPhoto").onchange = function(event) {
 function retake() {
 
   photo = null;
+  stickers = [];
+  selectedStickerId = null;
 
   preview.style.display = "none";
   preview.removeAttribute("src");
@@ -415,6 +496,7 @@ function retake() {
   document.getElementById("saveBtn").disabled = true;
   document.getElementById("uploadPhoto").value = "";
 
+  updateStickerControls();
   applyEffects();
 
   statusText.textContent = "Ready for another picture.";
@@ -509,7 +591,6 @@ filters.forEach((filter,index) => {
 
 
 // 25 STICKERS
-// Twemoji PNG image graphics
 
 const addonList = [
 
@@ -542,7 +623,7 @@ const addonList = [
 ];
 
 
-// CREATE STICKER IMAGE
+// STICKER IMAGE URL
 
 function stickerURL(item) {
   return "https://cdn.jsdelivr.net/gh/twitter/twemoji@latest/assets/72x72/" +
@@ -550,23 +631,8 @@ function stickerURL(item) {
 }
 
 
-// PRELOAD STICKER IMAGES
-
-const stickerImages = {};
-
-addonList.forEach(item => {
-
-  const img = new Image();
-
-  img.crossOrigin = "anonymous";
-  img.src = stickerURL(item);
-
-  stickerImages[item.code] = img;
-
-});
-
-
-// DISPLAY ADDONS
+// DISPLAY ADDON BUTTONS
+// Each click creates a NEW sticker.
 
 const addonContainer = document.getElementById("addons");
 
@@ -579,38 +645,259 @@ addonList.forEach(item => {
 
   button.onclick = function() {
 
-    if (selectedAddons.has(item)) {
-      selectedAddons.delete(item);
-      button.classList.remove("active");
-    } else {
-      selectedAddons.add(item);
-      button.classList.add("active");
+    if (!photo) {
+      statusText.textContent =
+        "Take a picture or upload a photo before adding stickers.";
+      return;
     }
 
-    applyEffects();
+    addSticker(item);
   };
 
   addonContainer.appendChild(button);
 });
 
 
-// STICKER POSITIONS AROUND THE EDGES
-// The middle area is deliberately kept clear.
+// ADD ONE STICKER
 
-const edgePositions = [
+function addSticker(item) {
 
-  [10, 10], [30, 9], [50, 9], [70, 9], [90, 10],
-  [92, 27], [92, 50], [92, 73], [90, 90],
-  [70, 91], [50, 91], [30, 91], [10, 90],
-  [8, 73], [8, 50], [8, 27],
-  [25, 20], [50, 20], [75, 20],
-  [25, 80], [50, 80], [75, 80],
-  [18, 35], [82, 65], [18, 65]
+  const id = nextStickerId++;
 
-];
+  // Slightly offset new stickers so repeated clicks
+  // do not place every sticker directly on top of each other.
+  const offset = stickers.length % 8;
+
+  const newSticker = {
+    id: id,
+    item: item,
+    x: Math.max(12, Math.min(88, 50 + (offset * 2.5))),
+    y: Math.max(12, Math.min(88, 50 + (offset * 2.5))),
+    size: 8.5
+  };
+
+  stickers.push(newSticker);
+
+  selectedStickerId = id;
+
+  renderStickers();
+  updateStickerControls();
+
+  statusText.textContent =
+    item.label + " sticker added! Drag it anywhere on your photo.";
+}
 
 
-// APPLY LIVE FILTERS AND STICKERS
+// RENDER STICKERS
+
+function renderStickers() {
+
+  stickerLayer.innerHTML = "";
+
+  stickers.forEach(stickerData => {
+
+    const sticker = document.createElement("img");
+
+    sticker.className = "sticker-item";
+
+    if (stickerData.id === selectedStickerId) {
+      sticker.classList.add("selected");
+    }
+
+    sticker.alt = stickerData.item.label;
+    sticker.draggable = false;
+    sticker.src = stickerURL(stickerData.item);
+
+    sticker.style.left = stickerData.x + "%";
+    sticker.style.top = stickerData.y + "%";
+    sticker.style.width = stickerData.size + "%";
+
+    // Select and drag sticker.
+    sticker.addEventListener("pointerdown", function(event) {
+
+      event.preventDefault();
+      event.stopPropagation();
+
+      selectedStickerId = stickerData.id;
+
+      renderStickers();
+      updateStickerControls();
+
+      // Find the newly rendered image for dragging.
+      const currentSticker = Array.from(
+        stickerLayer.querySelectorAll(".sticker-item")
+      ).find(element => {
+        return Number(element.dataset.stickerId) === stickerData.id;
+      });
+
+      // The new element receives its ID below.
+      if (currentSticker) {
+        beginStickerDrag(event, stickerData, currentSticker);
+      }
+    });
+
+    sticker.dataset.stickerId = stickerData.id;
+
+    stickerLayer.appendChild(sticker);
+
+    // Individual remove button for the selected sticker.
+    if (stickerData.id === selectedStickerId) {
+
+      const removeButton = document.createElement("button");
+
+      removeButton.className = "sticker-remove";
+      removeButton.type = "button";
+      removeButton.textContent = "×";
+      removeButton.title = "Remove this sticker";
+
+      removeButton.style.left =
+        Math.min(98, stickerData.x + 5) + "%";
+
+      removeButton.style.top =
+        Math.max(3, stickerData.y - 5) + "%";
+
+      removeButton.addEventListener("pointerdown", function(event) {
+        event.stopPropagation();
+      });
+
+      removeButton.addEventListener("click", function(event) {
+        event.stopPropagation();
+        removeSticker(stickerData.id);
+      });
+
+      stickerLayer.appendChild(removeButton);
+    }
+
+  });
+
+}
+
+
+// DRAG STICKERS
+
+function beginStickerDrag(event, stickerData, element) {
+
+  if (event.button !== undefined && event.button !== 0) return;
+
+  const rect = stage.getBoundingClientRect();
+
+  function moveSticker(moveEvent) {
+
+    const currentRect = stage.getBoundingClientRect();
+
+    let x = ((moveEvent.clientX - currentRect.left) /
+             currentRect.width) * 100;
+
+    let y = ((moveEvent.clientY - currentRect.top) /
+             currentRect.height) * 100;
+
+    // Keep the sticker inside the photo area.
+    x = Math.max(2, Math.min(98, x));
+    y = Math.max(2, Math.min(98, y));
+
+    stickerData.x = x;
+    stickerData.y = y;
+
+    element.style.left = x + "%";
+    element.style.top = y + "%";
+
+    const removeButton = stickerLayer.querySelector(".sticker-remove");
+
+    if (removeButton && stickerData.id === selectedStickerId) {
+      removeButton.style.left = Math.min(98, x + 5) + "%";
+      removeButton.style.top = Math.max(3, y - 5) + "%";
+    }
+  }
+
+  function stopDragging() {
+    document.removeEventListener("pointermove", moveSticker);
+    document.removeEventListener("pointerup", stopDragging);
+    document.removeEventListener("pointercancel", stopDragging);
+  }
+
+  document.addEventListener("pointermove", moveSticker);
+  document.addEventListener("pointerup", stopDragging);
+  document.addEventListener("pointercancel", stopDragging);
+}
+
+
+// REMOVE ONE STICKER
+
+function removeSticker(id) {
+
+  stickers = stickers.filter(sticker => sticker.id !== id);
+
+  if (selectedStickerId === id) {
+    selectedStickerId = stickers.length
+      ? stickers[stickers.length - 1].id
+      : null;
+  }
+
+  renderStickers();
+  updateStickerControls();
+
+  statusText.textContent = "Sticker removed.";
+}
+
+
+// REMOVE SELECTED STICKER
+
+function removeSelectedSticker() {
+
+  if (selectedStickerId === null) return;
+
+  removeSticker(selectedStickerId);
+}
+
+
+// REMOVE ALL STICKERS
+
+function removeAllStickers() {
+
+  stickers = [];
+  selectedStickerId = null;
+
+  renderStickers();
+  updateStickerControls();
+
+  statusText.textContent = "All stickers have been removed.";
+}
+
+
+// UPDATE STICKER BUTTONS AND COUNT
+
+function updateStickerControls() {
+
+  document.getElementById("stickerCount").textContent =
+    stickers.length;
+
+  document.getElementById("removeSelectedBtn").disabled =
+    selectedStickerId === null;
+
+  document.getElementById("removeAllBtn").disabled =
+    stickers.length === 0;
+}
+
+
+// CLICK EMPTY PHOTO AREA TO DESELECT
+
+stage.addEventListener("pointerdown", function(event) {
+
+  if (event.target === stage ||
+      event.target === preview ||
+      event.target === video ||
+      event.target === stickerLayer) {
+
+    selectedStickerId = null;
+
+    renderStickers();
+    updateStickerControls();
+  }
+
+});
+
+
+// APPLY FILTERS AND STICKERS
 
 function applyEffects() {
 
@@ -622,25 +909,7 @@ function applyEffects() {
     preview.style.filter = filter;
   }
 
-  stickerLayer.innerHTML = "";
-
-  const selected = Array.from(selectedAddons);
-
-  selected.forEach((item,index) => {
-
-    const position = edgePositions[index % edgePositions.length];
-
-    const sticker = document.createElement("img");
-
-    sticker.className = "sticker-item";
-    sticker.alt = item.label;
-    sticker.src = stickerURL(item);
-
-    sticker.style.left = position[0] + "%";
-    sticker.style.top = position[1] + "%";
-
-    stickerLayer.appendChild(sticker);
-  });
+  renderStickers();
 }
 
 
@@ -655,6 +924,7 @@ function loadStickerImage(item) {
     img.crossOrigin = "anonymous";
 
     img.onload = () => resolve(img);
+
     img.onerror = () => reject(
       new Error("Could not load sticker: " + item.label)
     );
@@ -685,7 +955,7 @@ async function savePhoto() {
 
     const ctx = canvas.getContext("2d");
 
-    // Apply filter.
+    // Draw photo with selected filter.
 
     ctx.filter = filters[selectedFilter][1];
 
@@ -695,27 +965,23 @@ async function savePhoto() {
 
     ctx.filter = "none";
 
-    // Load and draw sticker images.
+    // Draw every sticker at its individual position.
 
-    const selected = Array.from(selectedAddons);
+    for (const stickerData of stickers) {
 
-    const stickerSize = Math.min(
-      canvas.width * 0.085,
-      canvas.height * 0.12
-    );
+      const stickerImage = await loadStickerImage(
+        stickerData.item
+      );
 
-    for (let index = 0; index < selected.length; index++) {
+      const stickerSize =
+        Math.min(canvas.width, canvas.height) *
+        (stickerData.size / 100);
 
-      const item = selected[index];
-      const position = edgePositions[index % edgePositions.length];
-
-      const sticker = await loadStickerImage(item);
-
-      const x = canvas.width * position[0] / 100;
-      const y = canvas.height * position[1] / 100;
+      const x = canvas.width * stickerData.x / 100;
+      const y = canvas.height * stickerData.y / 100;
 
       ctx.drawImage(
-        sticker,
+        stickerImage,
         x - stickerSize / 2,
         y - stickerSize / 2,
         stickerSize,
@@ -723,7 +989,7 @@ async function savePhoto() {
       );
     }
 
-    // Export edited image.
+    // Export final photo.
 
     const blob = await new Promise(resolve => {
       canvas.toBlob(resolve, "image/jpeg", 0.95);
@@ -737,7 +1003,8 @@ async function savePhoto() {
     const link = document.createElement("a");
 
     link.href = url;
-    link.download = "Campus-Capture-" + Date.now() + ".jpg";
+    link.download =
+      "Campus-Capture-" + Date.now() + ".jpg";
 
     document.body.appendChild(link);
     link.click();
