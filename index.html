@@ -41,14 +41,10 @@ h2 { margin-top: 0; }
 }
 
 #video, #photoPreview {
-  display: block;
+  display: none;
   width: 100%;
   max-height: 60vh;
   object-fit: contain;
-}
-
-#video, #photoPreview {
-  display: none;
 }
 
 #stickers {
@@ -71,7 +67,6 @@ h2 { margin-top: 0; }
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
-  -webkit-tap-highlight-color: transparent;
 }
 
 .sticker-wrap.dragging {
@@ -102,8 +97,8 @@ h2 { margin-top: 0; }
   height: 100%;
   align-items: center;
   justify-content: center;
-  font-family: "Apple Color Emoji", "Segoe UI Emoji",
-               "Noto Color Emoji", sans-serif;
+  font-family: "Segoe UI Emoji", "Noto Color Emoji",
+               "Apple Color Emoji", sans-serif;
   font-size: 48px;
   line-height: 1;
   pointer-events: none;
@@ -330,10 +325,6 @@ when you press Confirm.
 
 <script>
 
-// ==========================================
-// VARIABLES
-// ==========================================
-
 let stream = null;
 let photo = null;
 let selectedFilter = 0;
@@ -547,12 +538,10 @@ async function switchCamera() {
 
   try {
 
-    // First try the requested front/back camera mode.
     await startCamera(null, true);
 
   } catch(error) {
 
-    // If facingMode is unsupported, try another camera device.
     await refreshCameraDevices();
 
     const otherDevice = cameraDevices.find(
@@ -770,11 +759,6 @@ const filters = [
 ["Campus Pop","saturate(1.45) contrast(1.15)"]
 ];
 
-
-// ==========================================
-// DISPLAY FILTERS
-// ==========================================
-
 const filterContainer = document.getElementById("filters");
 
 filters.forEach((filter, index) => {
@@ -837,12 +821,22 @@ const addonList = [
 
 
 // ==========================================
-// STICKER IMAGE URL
+// STICKER IMAGE URL - UPDATED
 // ==========================================
 
 function stickerURL(item) {
-  return "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/" +
-    item.code + ".png";
+
+  const specialFiles = {
+    "2764": "2764.png",
+    "2601": "2601.png",
+    "1f576": "1f576.png"
+  };
+
+  const filename =
+    specialFiles[item.code] || item.code + ".png";
+
+  return "https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/72x72/" +
+    filename;
 }
 
 
@@ -1233,7 +1227,7 @@ function drawEmojiFallback(ctx, item, x, y, size) {
 
   ctx.font =
     size * 0.88 +
-    'px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+    'px "Segoe UI Emoji", "Noto Color Emoji", "Apple Color Emoji", sans-serif';
 
   ctx.shadowColor = "rgba(0,0,0,.35)";
   ctx.shadowBlur = size * 0.08;
