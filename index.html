@@ -40,33 +40,55 @@ h2 { margin-top: 0; }
   align-items: center;
 }
 
-#video, #photoPreview {
+#video {
   display: none;
   width: 100%;
   max-height: 60vh;
   object-fit: contain;
 }
 
+/* PHOTO FRAME: exactly matches the visible photo */
+#photoFrame {
+  position: relative;
+  display: none;
+  max-width: 100%;
+  max-height: 60vh;
+  width: fit-content;
+  line-height: 0;
+  flex-shrink: 1;
+}
+
+#photoPreview {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 60vh;
+  object-fit: contain;
+}
+
+/* STICKER LAYER MATCHES PHOTO FRAME */
 #stickers {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
   z-index: 5;
   pointer-events: none;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .sticker-wrap {
   position: absolute;
-  width: 9%;
-  min-width: 34px;
-  max-width: 85px;
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
+  transform-origin: center center;
   pointer-events: auto;
   cursor: grab;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .sticker-wrap.dragging {
@@ -99,7 +121,7 @@ h2 { margin-top: 0; }
   justify-content: center;
   font-family: "Segoe UI Emoji", "Noto Color Emoji",
                "Apple Color Emoji", sans-serif;
-  font-size: 48px;
+  font-size: 100%;
   line-height: 1;
   pointer-events: none;
   filter: drop-shadow(2px 3px 3px rgba(0,0,0,.4));
@@ -122,6 +144,7 @@ h2 { margin-top: 0; }
   z-index: 10;
   display: none;
   touch-action: manipulation;
+  line-height: 25px;
 }
 
 .sticker-wrap.selected .sticker-remove {
@@ -203,6 +226,43 @@ h2 { margin-top: 0; }
 
 #stickerCount { font-weight: bold; }
 
+.sticker-editor {
+  background: #fffaf2;
+  border: 2px solid #a36c43;
+  border-radius: 9px;
+  padding: 13px;
+  margin: 12px 0;
+}
+
+.sticker-editor h3 {
+  margin-top: 0;
+}
+
+.slider-row {
+  margin: 15px 0;
+}
+
+.slider-row label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: bold;
+}
+
+.slider-row input {
+  width: 100%;
+  cursor: pointer;
+  accent-color: #18268e;
+}
+
+.slider-value {
+  color: #18268e;
+}
+
+.editor-note {
+  font-size: 12px;
+  color: #66524a;
+}
+
 @media(max-width:600px) {
   body { padding: 6px; }
 
@@ -217,14 +277,6 @@ h2 { margin-top: 0; }
   }
 
   .controls { gap: 4px; }
-
-  .sticker-wrap {
-    width: 13%;
-    min-width: 32px;
-    max-width: 75px;
-  }
-
-  .sticker-fallback { font-size: 38px; }
 
   .addon { padding: 9px 10px; }
 }
@@ -242,9 +294,14 @@ Press Start Camera to begin!
 </p>
 
 <div class="stage" id="stage">
+
   <video id="video" autoplay playsinline muted></video>
-  <img id="photoPreview" alt="Photo preview">
-  <div id="stickers"></div>
+
+  <div id="photoFrame">
+    <img id="photoPreview" alt="Photo preview">
+    <div id="stickers"></div>
+  </div>
+
 </div>
 
 <div class="controls">
@@ -284,7 +341,7 @@ Press Start Camera to begin!
 
 <p class="status">
 Every click adds one sticker. Drag stickers anywhere.
-Select a sticker to remove it.
+Select a sticker to adjust, rotate, resize, or remove it.
 </p>
 
 <p class="status">
@@ -304,6 +361,56 @@ Stickers added: <span id="stickerCount">0</span>
     onclick="removeAllStickers()" disabled>
     Remove All
   </button>
+
+</div>
+
+<div class="sticker-editor">
+
+  <h3>⚙️ Adjust Selected Sticker</h3>
+
+  <div class="slider-row">
+
+    <label for="sizeControl">
+      Sticker Size:
+      <span class="slider-value" id="sizeValue">9%</span>
+    </label>
+
+    <input
+      type="range"
+      id="sizeControl"
+      min="2"
+      max="40"
+      value="9"
+      step="0.5"
+      disabled
+      oninput="updateSelectedStickerSize(this.value)"
+    >
+
+  </div>
+
+  <div class="slider-row">
+
+    <label for="rotationControl">
+      Rotation:
+      <span class="slider-value" id="rotationValue">0°</span>
+    </label>
+
+    <input
+      type="range"
+      id="rotationControl"
+      min="0"
+      max="360"
+      value="0"
+      step="1"
+      disabled
+      oninput="updateSelectedStickerRotation(this.value)"
+    >
+
+  </div>
+
+  <p class="editor-note">
+    Select a sticker first to enable the adjustment sliders.
+  </p>
 
 </div>
 
@@ -339,6 +446,7 @@ let cameraDevices = [];
 
 const video = document.getElementById("video");
 const preview = document.getElementById("photoPreview");
+const photoFrame = document.getElementById("photoFrame");
 const stickerLayer = document.getElementById("stickers");
 const statusText = document.getElementById("status");
 const stage = document.getElementById("stage");
@@ -443,7 +551,7 @@ async function startCamera(
 
     video.srcObject = stream;
     video.style.display = "block";
-    preview.style.display = "none";
+    photoFrame.style.display = "none";
 
     await video.play();
 
@@ -584,7 +692,9 @@ function capturePhoto() {
   canvas.width = video.videoWidth;
   canvas.height = video.videoHeight;
 
-  canvas.getContext("2d").drawImage(
+  const context = canvas.getContext("2d");
+
+  context.drawImage(
     video, 0, 0, canvas.width, canvas.height
   );
 
@@ -610,17 +720,21 @@ function setPhoto(src) {
     activeDrag = null;
 
     preview.src = src;
-    preview.style.display = "block";
+
     video.style.display = "none";
+    photoFrame.style.display = "block";
 
     captureButton.disabled = true;
     switchButton.disabled = true;
 
     document.getElementById("saveBtn").disabled = false;
 
-    renderStickers();
-    updateStickerControls();
     applyEffects();
+
+    requestAnimationFrame(() => {
+      renderStickers();
+      updateStickerControls();
+    });
 
     statusText.textContent =
       "Photo ready! Choose filters and add your stickers.";
@@ -674,7 +788,7 @@ function retake() {
   selectedStickerId = null;
   activeDrag = null;
 
-  preview.style.display = "none";
+  photoFrame.style.display = "none";
   preview.removeAttribute("src");
   preview.style.filter = "none";
 
@@ -821,7 +935,7 @@ const addonList = [
 
 
 // ==========================================
-// STICKER IMAGE URL - UPDATED
+// STICKER IMAGE URL
 // ==========================================
 
 function stickerURL(item) {
@@ -889,6 +1003,7 @@ const startingPositions = [
 function addSticker(item) {
 
   const positionIndex = stickers.length;
+
   const base = startingPositions[
     positionIndex % startingPositions.length
   ];
@@ -904,7 +1019,8 @@ function addSticker(item) {
     item: item,
     x: Math.max(7, Math.min(93, base[0] + offset)),
     y: Math.max(7, Math.min(93, base[1] - offset)),
-    size: 9
+    size: 9,
+    rotation: 0
   };
 
   stickers.push(stickerData);
@@ -914,7 +1030,7 @@ function addSticker(item) {
   updateStickerControls();
 
   statusText.textContent =
-    item.label + " added! Drag it to your preferred position.";
+    item.label + " added! Drag, resize, or rotate it.";
 }
 
 
@@ -948,6 +1064,12 @@ function renderStickers() {
 
   stickerLayer.innerHTML = "";
 
+  const rect = stickerLayer.getBoundingClientRect();
+
+  if (!rect.width || !rect.height) return;
+
+  const baseSize = Math.min(rect.width, rect.height);
+
   stickers.forEach(data => {
 
     const wrapper = document.createElement("div");
@@ -957,6 +1079,12 @@ function renderStickers() {
 
     wrapper.style.left = data.x + "%";
     wrapper.style.top = data.y + "%";
+
+    wrapper.style.width =
+      (baseSize * data.size / 100) + "px";
+
+    wrapper.style.transform =
+      `translate(-50%, -50%) rotate(${data.rotation || 0}deg)`;
 
     if (data.id === selectedStickerId) {
       wrapper.classList.add("selected");
@@ -1019,14 +1147,76 @@ function selectSticker(id) {
 
   selectedStickerId = id;
 
-  document.querySelectorAll(".sticker-wrap").forEach(element => {
-    element.classList.toggle(
-      "selected",
-      Number(element.dataset.id) === id
-    );
-  });
+  const selected = stickers.find(item => item.id === id);
 
+  const sizeControl = document.getElementById("sizeControl");
+  const rotationControl = document.getElementById("rotationControl");
+
+  sizeControl.disabled = !selected;
+  rotationControl.disabled = !selected;
+
+  if (selected) {
+
+    sizeControl.value = selected.size;
+    rotationControl.value = selected.rotation || 0;
+
+    document.getElementById("sizeValue").textContent =
+      selected.size + "%";
+
+    document.getElementById("rotationValue").textContent =
+      (selected.rotation || 0) + "°";
+
+  } else {
+
+    document.getElementById("sizeValue").textContent = "9%";
+    document.getElementById("rotationValue").textContent = "0°";
+
+  }
+
+  renderStickers();
   updateStickerControls();
+}
+
+
+// ==========================================
+// ADJUST STICKER SIZE
+// ==========================================
+
+function updateSelectedStickerSize(value) {
+
+  const data = stickers.find(
+    item => item.id === selectedStickerId
+  );
+
+  if (!data) return;
+
+  data.size = Number(value);
+
+  document.getElementById("sizeValue").textContent =
+    data.size + "%";
+
+  renderStickers();
+}
+
+
+// ==========================================
+// ADJUST STICKER ROTATION
+// ==========================================
+
+function updateSelectedStickerRotation(value) {
+
+  const data = stickers.find(
+    item => item.id === selectedStickerId
+  );
+
+  if (!data) return;
+
+  data.rotation = Number(value);
+
+  document.getElementById("rotationValue").textContent =
+    data.rotation + "°";
+
+  renderStickers();
 }
 
 
@@ -1069,8 +1259,8 @@ document.addEventListener("pointermove", function(event) {
   let x = ((event.clientX - rect.left) / rect.width) * 100;
   let y = ((event.clientY - rect.top) / rect.height) * 100;
 
-  x = Math.max(5, Math.min(95, x));
-  y = Math.max(5, Math.min(95, y));
+  x = Math.max(0, Math.min(100, x));
+  y = Math.max(0, Math.min(100, y));
 
   activeDrag.data.x = x;
   activeDrag.data.y = y;
@@ -1164,6 +1354,7 @@ stage.addEventListener("pointerdown", function(event) {
   if (
     event.target === stage ||
     event.target === preview ||
+    event.target === photoFrame ||
     event.target === video
   ) {
 
@@ -1172,6 +1363,9 @@ stage.addEventListener("pointerdown", function(event) {
     document.querySelectorAll(".sticker-wrap").forEach(element => {
       element.classList.remove("selected");
     });
+
+    document.getElementById("sizeControl").disabled = true;
+    document.getElementById("rotationControl").disabled = true;
 
     updateStickerControls();
   }
@@ -1187,10 +1381,7 @@ function applyEffects() {
   const filter = filters[selectedFilter][1];
 
   video.style.filter = filter;
-
-  if (photo) {
-    preview.style.filter = filter;
-  }
+  preview.style.filter = filter;
 }
 
 
@@ -1218,9 +1409,12 @@ function loadStickerImage(item) {
 // DRAW EMOJI FALLBACK ON CANVAS
 // ==========================================
 
-function drawEmojiFallback(ctx, item, x, y, size) {
+function drawEmojiFallback(ctx, item, x, y, size, rotation = 0) {
 
   ctx.save();
+
+  ctx.translate(x, y);
+  ctx.rotate(rotation * Math.PI / 180);
 
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
@@ -1234,7 +1428,7 @@ function drawEmojiFallback(ctx, item, x, y, size) {
   ctx.shadowOffsetX = size * 0.03;
   ctx.shadowOffsetY = size * 0.04;
 
-  ctx.fillText(item.emoji, x, y, size * 1.25);
+  ctx.fillText(item.emoji, 0, 0, size * 1.25);
 
   ctx.restore();
 }
@@ -1263,14 +1457,21 @@ async function savePhoto() {
 
     const ctx = canvas.getContext("2d");
 
+    // Draw original photo and apply selected filter.
     ctx.filter = filters[selectedFilter][1];
 
     ctx.drawImage(
-      photo, 0, 0, canvas.width, canvas.height
+      photo,
+      0,
+      0,
+      canvas.width,
+      canvas.height
     );
 
     ctx.filter = "none";
 
+    // Sticker size and position are calculated
+    // from the original photo dimensions.
     for (const data of stickers) {
 
       const size =
@@ -1280,25 +1481,45 @@ async function savePhoto() {
       const x = canvas.width * data.x / 100;
       const y = canvas.height * data.y / 100;
 
+      const rotation = data.rotation || 0;
+
       const stickerImage = await loadStickerImage(data.item);
+
+      ctx.save();
+
+      ctx.translate(x, y);
+
+      ctx.rotate(rotation * Math.PI / 180);
 
       if (stickerImage) {
 
         ctx.drawImage(
           stickerImage,
-          x - size / 2,
-          y - size / 2,
+          -size / 2,
+          -size / 2,
           size,
           size
         );
 
       } else {
 
+        // Fallback drawing also uses the same
+        // center, size, and rotation.
+        ctx.restore();
+
         drawEmojiFallback(
-          ctx, data.item, x, y, size
+          ctx,
+          data.item,
+          x,
+          y,
+          size,
+          rotation
         );
 
+        continue;
       }
+
+      ctx.restore();
     }
 
     const blob = await new Promise(resolve => {
@@ -1319,7 +1540,7 @@ async function savePhoto() {
     link.click();
     link.remove();
 
-    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
 
     statusText.textContent =
       "🎉 Your Campus Capture photo has been saved!";
@@ -1337,6 +1558,34 @@ async function savePhoto() {
 
   }
 }
+
+
+// ==========================================
+// KEEP STICKERS ALIGNED WHEN RESIZING
+// ==========================================
+
+let resizeTimer = null;
+
+window.addEventListener("resize", function() {
+
+  clearTimeout(resizeTimer);
+
+  resizeTimer = setTimeout(() => {
+
+    if (photo) {
+      renderStickers();
+    }
+
+  }, 100);
+
+});
+
+
+// ==========================================
+// INITIALIZE
+// ==========================================
+
+updateStickerControls();
 
 </script>
 
