@@ -3,13 +3,11 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Campus Capture Studio</title>
 
 <style>
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
   margin: 0;
@@ -23,7 +21,6 @@ body {
   max-width: 850px;
   margin: 10px auto;
   background: #f5eadb;
-  color: #241919;
   padding: 16px;
   border: 4px solid #a36c43;
   border-radius: 12px;
@@ -50,11 +47,7 @@ h2 { margin-top: 0; }
   object-fit: contain;
 }
 
-#video {
-  display: none;
-}
-
-#photoPreview {
+#video, #photoPreview {
   display: none;
 }
 
@@ -103,7 +96,6 @@ h2 { margin-top: 0; }
   filter: drop-shadow(2px 3px 3px rgba(0,0,0,.4));
 }
 
-/* Fallback when an emoji image cannot load */
 .sticker-fallback {
   display: flex;
   width: 100%;
@@ -214,9 +206,7 @@ h2 { margin-top: 0; }
   color: #574a40;
 }
 
-#stickerCount {
-  font-weight: bold;
-}
+#stickerCount { font-weight: bold; }
 
 @media(max-width:600px) {
   body { padding: 6px; }
@@ -231,9 +221,7 @@ h2 { margin-top: 0; }
     font-size: 13px;
   }
 
-  .controls {
-    gap: 4px;
-  }
+  .controls { gap: 4px; }
 
   .sticker-wrap {
     width: 13%;
@@ -241,13 +229,9 @@ h2 { margin-top: 0; }
     max-width: 75px;
   }
 
-  .sticker-fallback {
-    font-size: 38px;
-  }
+  .sticker-fallback { font-size: 38px; }
 
-  .addon {
-    padding: 9px 10px;
-  }
+  .addon { padding: 9px 10px; }
 }
 </style>
 </head>
@@ -256,116 +240,106 @@ h2 { margin-top: 0; }
 
 <div class="panel">
 
-  <h2>📸 Campus Capture Studio</h2>
+<h2>📸 Campus Capture Studio</h2>
 
-  <p class="status" id="status">
-    Press Start Camera to begin!
-  </p>
+<p class="status" id="status">
+Press Start Camera to begin!
+</p>
 
-  <div class="stage" id="stage">
+<div class="stage" id="stage">
+  <video id="video" autoplay playsinline muted></video>
+  <img id="photoPreview" alt="Photo preview">
+  <div id="stickers"></div>
+</div>
 
-    <video id="video" autoplay playsinline muted></video>
+<div class="controls">
 
-    <img id="photoPreview" alt="Photo preview">
+  <button class="action" onclick="startCamera()">
+    Start Camera
+  </button>
 
-    <div id="stickers"></div>
+  <button class="action camera-switch"
+    id="switchCameraBtn"
+    onclick="switchCamera()" disabled>
+    🤳 Switch to Front Camera
+  </button>
 
-  </div>
+  <button class="action" id="captureBtn"
+    onclick="capturePhoto()" disabled>
+    Take Picture
+  </button>
 
-  <div class="controls">
+  <label class="action secondary" for="uploadPhoto">
+    Upload Photo
+  </label>
 
-    <button class="action" onclick="startCamera()">
-      Start Camera
-    </button>
+  <input type="file" id="uploadPhoto"
+    accept="image/*" hidden>
 
-    <button class="action camera-switch"
-      id="switchCameraBtn"
-      onclick="switchCamera()" disabled>
-      🔄 Switch Camera
-    </button>
+  <button class="action secondary" onclick="retake()">
+    Retake
+  </button>
 
-    <button class="action" id="captureBtn"
-      onclick="capturePhoto()" disabled>
-      Take Picture
-    </button>
+</div>
 
-    <label class="action secondary" for="uploadPhoto">
-      Upload Photo
-    </label>
+<h3>🎨 Choose Your Filter (50 Filters)</h3>
+<div id="filters"></div>
 
-    <input type="file" id="uploadPhoto"
-      accept="image/*" hidden>
+<h3>✨ Add Stickers & Effects</h3>
 
-    <button class="action secondary" onclick="retake()">
-      Retake
-    </button>
+<p class="status">
+Every click adds one sticker. Drag stickers anywhere.
+Select a sticker to remove it.
+</p>
 
-  </div>
+<p class="status">
+Stickers added: <span id="stickerCount">0</span>
+</p>
 
-  <h3>🎨 Choose Your Filter (50 Filters)</h3>
+<div class="controls">
 
-  <div id="filters"></div>
+  <button class="action secondary"
+    id="removeSelectedBtn"
+    onclick="removeSelectedSticker()" disabled>
+    Remove Selected
+  </button>
 
-  <h3>✨ Add Stickers & Effects</h3>
+  <button class="action danger"
+    id="removeAllBtn"
+    onclick="removeAllStickers()" disabled>
+    Remove All
+  </button>
 
-  <p class="status">
-    Every click adds one sticker. Drag stickers anywhere.
-    Select a sticker to remove it.
-  </p>
+</div>
 
-  <p class="status">
-    Stickers added:
-    <span id="stickerCount">0</span>
-  </p>
+<div class="addons" id="addons"></div>
 
-  <div class="controls">
+<div class="controls">
+  <button class="action confirm"
+    id="saveBtn" onclick="savePhoto()" disabled>
+    CONFIRM & SAVE TO MY PHONE
+  </button>
+</div>
 
-    <button class="action secondary"
-      id="removeSelectedBtn"
-      onclick="removeSelectedSticker()" disabled>
-      Remove Selected
-    </button>
-
-    <button class="action danger"
-      id="removeAllBtn"
-      onclick="removeAllStickers()" disabled>
-      Remove All
-    </button>
-
-  </div>
-
-  <div class="addons" id="addons"></div>
-
-  <div class="controls">
-
-    <button class="action confirm"
-      id="saveBtn" onclick="savePhoto()" disabled>
-      CONFIRM & SAVE TO MY PHONE
-    </button>
-
-  </div>
-
-  <p class="status">
-    Your edited picture will be downloaded to your device
-    when you press Confirm.
-  </p>
+<p class="status">
+Your edited picture will be downloaded to your device
+when you press Confirm.
+</p>
 
 </div>
 
 <script>
 
 // ==========================================
-// CAMERA AND EDITOR VARIABLES
+// VARIABLES
 // ==========================================
 
 let stream = null;
 let photo = null;
 let selectedFilter = 0;
-
 let stickers = [];
 let selectedStickerId = null;
 let nextStickerId = 1;
-
 let activeDrag = null;
 
 let cameraFacingMode = "environment";
@@ -387,7 +361,6 @@ const switchButton = document.getElementById("switchCameraBtn");
 // ==========================================
 
 function stopCamera() {
-
   if (stream) {
     stream.getTracks().forEach(track => track.stop());
     stream = null;
@@ -399,27 +372,21 @@ function stopCamera() {
 
 
 // ==========================================
-// GET AVAILABLE CAMERAS
+// REFRESH CAMERA LIST
 // ==========================================
 
 async function refreshCameraDevices() {
-
   try {
-
     const devices =
       await navigator.mediaDevices.enumerateDevices();
 
-    cameraDevices = devices.filter(device =>
-      device.kind === "videoinput"
+    cameraDevices = devices.filter(
+      device => device.kind === "videoinput"
     );
-
   } catch(error) {
-
-    console.warn("Could not list cameras:", error);
+    console.warn(error);
     cameraDevices = [];
-
   }
-
 }
 
 
@@ -427,13 +394,15 @@ async function refreshCameraDevices() {
 // START CAMERA
 // ==========================================
 
-async function startCamera(preferredDeviceId = null) {
+async function startCamera(
+  preferredDeviceId = null,
+  strictFacing = false
+) {
 
   captureButton.disabled = true;
   switchButton.disabled = true;
 
-  statusText.textContent =
-    "Requesting camera access...";
+  statusText.textContent = "Requesting camera access...";
 
   try {
 
@@ -452,8 +421,6 @@ async function startCamera(preferredDeviceId = null) {
 
     if (preferredDeviceId) {
 
-      // Use a selected camera on devices with multiple cameras.
-
       cameraStream =
         await navigator.mediaDevices.getUserMedia({
           video: {
@@ -464,27 +431,15 @@ async function startCamera(preferredDeviceId = null) {
 
     } else {
 
-      // Try the preferred front or rear camera.
-
-      try {
-
-        cameraStream =
-          await navigator.mediaDevices.getUserMedia({
-            video: {
-              facingMode: { ideal: cameraFacingMode }
-            },
-            audio: false
-          });
-
-      } catch(error) {
-
-        cameraStream =
-          await navigator.mediaDevices.getUserMedia({
-            video: true,
-            audio: false
-          });
-
-      }
+      cameraStream =
+        await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: strictFacing
+              ? { exact: cameraFacingMode }
+              : { ideal: cameraFacingMode }
+          },
+          audio: false
+        });
 
     }
 
@@ -506,21 +461,12 @@ async function startCamera(preferredDeviceId = null) {
     applyEffects();
 
     captureButton.disabled = false;
-
-    // Allow switching when the camera is active.
     switchButton.disabled = false;
 
-    if (cameraDevices.length > 1) {
+    updateCameraButton();
 
-      statusText.textContent =
-        "Camera ready! You can switch between available cameras.";
-
-    } else {
-
-      statusText.textContent =
-        "Camera ready! Take your picture.";
-
-    }
+    statusText.textContent =
+      "Camera ready! Take your picture.";
 
   } catch(error) {
 
@@ -530,38 +476,23 @@ async function startCamera(preferredDeviceId = null) {
       "Camera could not start. Check your browser camera permission.";
 
     if (error.message === "HTTPS_REQUIRED") {
-
-      message =
-        "Camera access requires a secure HTTPS page.";
-
+      message = "Camera access requires a secure HTTPS page.";
     } else if (error.message === "CAMERA_UNAVAILABLE") {
-
-      message =
-        "Your browser does not support camera access.";
-
+      message = "Your browser does not support camera access.";
     } else if (
       error.name === "NotAllowedError" ||
       error.name === "PermissionDeniedError"
     ) {
-
       message =
-        "Camera permission was denied. Allow camera access in your browser settings and try again.";
-
+        "Camera permission was denied. Allow camera access in your browser settings.";
     } else if (error.name === "NotFoundError") {
-
-      message =
-        "No camera was found. You can use Upload Photo instead.";
-
+      message = "No camera was found. You can use Upload Photo instead.";
     } else if (error.name === "NotReadableError") {
-
       message =
         "Your camera may be in use by another app. Close it and try again.";
-
     } else if (error.name === "OverconstrainedError") {
-
       message =
-        "The selected camera is unavailable. Try starting the camera again.";
-
+        "This camera mode is unavailable. Try another camera.";
     }
 
     statusText.textContent = message;
@@ -570,72 +501,83 @@ async function startCamera(preferredDeviceId = null) {
     switchButton.disabled = true;
 
     stopCamera();
-
+    throw error;
   }
-
 }
 
 
 // ==========================================
-// SWITCH FRONT AND BACK CAMERA
+// UPDATE CAMERA BUTTON LABEL
+// ==========================================
+
+function updateCameraButton() {
+  switchButton.textContent =
+    cameraFacingMode === "user"
+      ? "📷 Switch to Back Camera"
+      : "🤳 Switch to Front Camera";
+}
+
+
+// ==========================================
+// SWITCH CAMERA
 // ==========================================
 
 async function switchCamera() {
 
   if (!stream) {
-
     statusText.textContent =
-      "Start the camera before switching cameras.";
-
+      "Start the camera before switching.";
     return;
   }
 
+  const previousMode = cameraFacingMode;
+  const previousDeviceId = activeDeviceId;
+
   switchButton.disabled = true;
 
-  statusText.textContent =
-    "Switching camera...";
-
-  await refreshCameraDevices();
-
-  // If the browser exposes multiple cameras,
-  // cycle through the available camera devices.
-
-  if (cameraDevices.length > 1 && activeDeviceId) {
-
-    const currentIndex = cameraDevices.findIndex(device =>
-      device.deviceId === activeDeviceId
-    );
-
-    const nextIndex =
-      (currentIndex + 1) % cameraDevices.length;
-
-    const nextDevice = cameraDevices[nextIndex];
-
-    try {
-
-      await startCamera(nextDevice.deviceId);
-
-      return;
-
-    } catch(error) {
-
-      console.warn(
-        "Device selection failed. Trying facing mode.",
-        error
-      );
-
-    }
-
-  }
-
-  // Fallback for mobile devices that support facingMode.
-
   cameraFacingMode =
-    cameraFacingMode === "environment"
+    previousMode === "environment"
       ? "user"
       : "environment";
 
-  await startCamera();
+  statusText.textContent =
+    cameraFacingMode === "user"
+      ? "Switching to front camera..."
+      : "Switching to back camera...";
+
+  try {
+
+    // First try the requested front/back camera mode.
+    await startCamera(null, true);
+
+  } catch(error) {
+
+    // If facingMode is unsupported, try another camera device.
+    await refreshCameraDevices();
+
+    const otherDevice = cameraDevices.find(
+      device => device.deviceId !== previousDeviceId
+    );
+
+    if (otherDevice) {
+
+      try {
+        await startCamera(otherDevice.deviceId);
+        statusText.textContent = "Camera switched successfully!";
+        return;
+      } catch(deviceError) {
+        console.warn(deviceError);
+      }
+
+    }
+
+    cameraFacingMode = previousMode;
+    updateCameraButton();
+
+    statusText.textContent =
+      "Could not switch cameras. Your device may only expose one camera.";
+
+  }
 
 }
 
@@ -654,15 +596,10 @@ function capturePhoto() {
   canvas.height = video.videoHeight;
 
   canvas.getContext("2d").drawImage(
-    video,
-    0,
-    0,
-    canvas.width,
-    canvas.height
+    video, 0, 0, canvas.width, canvas.height
   );
 
   setPhoto(canvas.toDataURL("image/jpeg", 0.95));
-
 }
 
 
@@ -702,14 +639,10 @@ function setPhoto(src) {
   };
 
   image.onerror = function() {
-
-    statusText.textContent =
-      "Unable to load this picture.";
-
+    statusText.textContent = "Unable to load this picture.";
   };
 
   image.src = src;
-
 }
 
 
@@ -725,10 +658,7 @@ function(event) {
   if (!file) return;
 
   if (!file.type.startsWith("image/")) {
-
-    statusText.textContent =
-      "Please select a valid image.";
-
+    statusText.textContent = "Please select a valid image.";
     return;
   }
 
@@ -741,7 +671,6 @@ function(event) {
   };
 
   reader.readAsDataURL(file);
-
 };
 
 
@@ -767,24 +696,19 @@ function retake() {
   updateStickerControls();
 
   if (stream) {
-
     video.style.display = "block";
     captureButton.disabled = false;
     switchButton.disabled = false;
-
+    updateCameraButton();
   } else {
-
     video.style.display = "none";
     captureButton.disabled = true;
     switchButton.disabled = true;
-
   }
 
   applyEffects();
 
-  statusText.textContent =
-    "Ready for another picture.";
-
+  statusText.textContent = "Ready for another picture.";
 }
 
 
@@ -793,7 +717,6 @@ function retake() {
 // ==========================================
 
 const filters = [
-
 ["Original","none"],
 ["Warm Glow","sepia(.22) saturate(1.35)"],
 ["Golden Hour","sepia(.35) saturate(1.5)"],
@@ -845,7 +768,6 @@ const filters = [
 ["Icy","saturate(.75) hue-rotate(165deg)"],
 ["Glow","brightness(1.15) saturate(1.25)"],
 ["Campus Pop","saturate(1.45) contrast(1.15)"]
-
 ];
 
 
@@ -853,8 +775,7 @@ const filters = [
 // DISPLAY FILTERS
 // ==========================================
 
-const filterContainer =
-  document.getElementById("filters");
+const filterContainer = document.getElementById("filters");
 
 filters.forEach((filter, index) => {
 
@@ -863,8 +784,7 @@ filters.forEach((filter, index) => {
   button.className =
     "filter" + (index === 0 ? " active" : "");
 
-  button.textContent =
-    (index + 1) + ". " + filter[0];
+  button.textContent = (index + 1) + ". " + filter[0];
 
   button.onclick = function() {
 
@@ -877,11 +797,9 @@ filters.forEach((filter, index) => {
     button.classList.add("active");
 
     applyEffects();
-
   };
 
   filterContainer.appendChild(button);
-
 });
 
 
@@ -890,33 +808,31 @@ filters.forEach((filter, index) => {
 // ==========================================
 
 const addonList = [
-
-{emoji:"✨", label:"Sparkles", code:"2728"},
-{emoji:"❤️", label:"Hearts", code:"2764-fe0f"},
-{emoji:"⭐", label:"Stars", code:"2b50"},
-{emoji:"🦋", label:"Butterfly", code:"1f98b"},
-{emoji:"🌸", label:"Flowers", code:"1f338"},
-{emoji:"☁️", label:"Clouds", code:"2601-fe0f"},
-{emoji:"🎀", label:"Bow", code:"1f380"},
-{emoji:"😎", label:"Cool", code:"1f60e"},
-{emoji:"🥰", label:"Cute", code:"1f970"},
-{emoji:"📸", label:"Film Frame", code:"1f4f8"},
-{emoji:"💖", label:"Love", code:"1f496"},
-{emoji:"🌈", label:"Rainbow", code:"1f308"},
-{emoji:"🔥", label:"Fire", code:"1f525"},
-{emoji:"🌟", label:"Shine", code:"1f31f"},
-{emoji:"🐻", label:"Teddy", code:"1f43b"},
-{emoji:"🧸", label:"Bear", code:"1f9f8"},
-{emoji:"🌷", label:"Tulips", code:"1f337"},
-{emoji:"🍓", label:"Strawberry", code:"1f353"},
-{emoji:"🍒", label:"Cherry", code:"1f352"},
-{emoji:"🪄", label:"Magic", code:"1fa84"},
-{emoji:"💫", label:"Dazzle", code:"1f4ab"},
-{emoji:"👑", label:"Crown", code:"1f451"},
-{emoji:"🕶️", label:"Sunglasses", code:"1f576-fe0f"},
-{emoji:"💌", label:"Love Letter", code:"1f48c"},
-{emoji:"📷", label:"Campus Capture", code:"1f4f7"}
-
+{emoji:"✨",label:"Sparkles",code:"2728"},
+{emoji:"❤️",label:"Hearts",code:"2764"},
+{emoji:"⭐",label:"Stars",code:"2b50"},
+{emoji:"🦋",label:"Butterfly",code:"1f98b"},
+{emoji:"🌸",label:"Flowers",code:"1f338"},
+{emoji:"☁️",label:"Clouds",code:"2601"},
+{emoji:"🎀",label:"Bow",code:"1f380"},
+{emoji:"😎",label:"Cool",code:"1f60e"},
+{emoji:"🥰",label:"Cute",code:"1f970"},
+{emoji:"📸",label:"Film Frame",code:"1f4f8"},
+{emoji:"💖",label:"Love",code:"1f496"},
+{emoji:"🌈",label:"Rainbow",code:"1f308"},
+{emoji:"🔥",label:"Fire",code:"1f525"},
+{emoji:"🌟",label:"Shine",code:"1f31f"},
+{emoji:"🐻",label:"Teddy",code:"1f43b"},
+{emoji:"🧸",label:"Bear",code:"1f9f8"},
+{emoji:"🌷",label:"Tulips",code:"1f337"},
+{emoji:"🍓",label:"Strawberry",code:"1f353"},
+{emoji:"🍒",label:"Cherry",code:"1f352"},
+{emoji:"🪄",label:"Magic",code:"1fa84"},
+{emoji:"💫",label:"Dazzle",code:"1f4ab"},
+{emoji:"👑",label:"Crown",code:"1f451"},
+{emoji:"🕶️",label:"Sunglasses",code:"1f576"},
+{emoji:"💌",label:"Love Letter",code:"1f48c"},
+{emoji:"📷",label:"Campus Capture",code:"1f4f7"}
 ];
 
 
@@ -925,10 +841,8 @@ const addonList = [
 // ==========================================
 
 function stickerURL(item) {
-
-  return "https://cdn.jsdelivr.net/gh/twitter/twemoji@latest/assets/72x72/" +
+  return "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/" +
     item.code + ".png";
-
 }
 
 
@@ -936,8 +850,7 @@ function stickerURL(item) {
 // DISPLAY STICKER BUTTONS
 // ==========================================
 
-const addonContainer =
-  document.getElementById("addons");
+const addonContainer = document.getElementById("addons");
 
 addonList.forEach(item => {
 
@@ -950,19 +863,15 @@ addonList.forEach(item => {
   button.onclick = function() {
 
     if (!photo) {
-
       statusText.textContent =
         "Take a picture or upload a photo before adding stickers.";
-
       return;
     }
 
     addSticker(item);
-
   };
 
   addonContainer.appendChild(button);
-
 });
 
 
@@ -971,40 +880,24 @@ addonList.forEach(item => {
 // ==========================================
 
 const startingPositions = [
-
-  [12, 15],
-  [35, 15],
-  [60, 15],
-  [85, 15],
-  [15, 50],
-  [85, 50],
-  [12, 85],
-  [35, 85],
-  [60, 85],
-  [85, 85],
-  [25, 30],
-  [50, 30],
-  [75, 30],
-  [25, 70],
-  [50, 70],
-  [75, 70],
-  [50, 50]
-
+[12,15],[35,15],[60,15],[85,15],
+[15,50],[85,50],[12,85],[35,85],
+[60,85],[85,85],[25,30],[50,30],
+[75,30],[25,70],[50,70],[75,70],
+[50,50]
 ];
 
 
 // ==========================================
-// ADD ONE STICKER PER CLICK
+// ADD STICKER
 // ==========================================
 
 function addSticker(item) {
 
   const positionIndex = stickers.length;
-
-  const base =
-    startingPositions[
-      positionIndex % startingPositions.length
-    ];
+  const base = startingPositions[
+    positionIndex % startingPositions.length
+  ];
 
   const cycle = Math.floor(
     positionIndex / startingPositions.length
@@ -1013,21 +906,14 @@ function addSticker(item) {
   const offset = cycle * 3;
 
   const stickerData = {
-
     id: nextStickerId++,
-
     item: item,
-
     x: Math.max(7, Math.min(93, base[0] + offset)),
-
     y: Math.max(7, Math.min(93, base[1] - offset)),
-
     size: 9
-
   };
 
   stickers.push(stickerData);
-
   selectedStickerId = stickerData.id;
 
   renderStickers();
@@ -1035,12 +921,11 @@ function addSticker(item) {
 
   statusText.textContent =
     item.label + " added! Drag it to your preferred position.";
-
 }
 
 
 // ==========================================
-// SHOW EMOJI FALLBACK
+// EMOJI FALLBACK
 // ==========================================
 
 function showEmojiFallback(wrapper, item) {
@@ -1058,7 +943,6 @@ function showEmojiFallback(wrapper, item) {
   } else {
     wrapper.insertBefore(fallback, wrapper.firstChild);
   }
-
 }
 
 
@@ -1090,10 +974,6 @@ function renderStickers() {
     image.alt = data.item.label;
     image.draggable = false;
 
-    image.onload = function() {
-      image.dataset.loaded = "true";
-    };
-
     image.onerror = function() {
       showEmojiFallback(wrapper, data.item);
     };
@@ -1110,16 +990,13 @@ function renderStickers() {
     removeButton.title = "Remove sticker";
     removeButton.setAttribute("aria-label", "Remove sticker");
 
-    removeButton.addEventListener("pointerdown", function(event) {
+    removeButton.addEventListener("pointerdown", event => {
       event.stopPropagation();
     });
 
-    removeButton.addEventListener("click", function(event) {
-
+    removeButton.addEventListener("click", event => {
       event.stopPropagation();
-
       removeSticker(data.id);
-
     });
 
     wrapper.appendChild(removeButton);
@@ -1132,15 +1009,11 @@ function renderStickers() {
       event.stopPropagation();
 
       selectSticker(data.id);
-
       startDragging(event, wrapper, data);
-
     });
 
     stickerLayer.appendChild(wrapper);
-
   });
-
 }
 
 
@@ -1153,21 +1026,18 @@ function selectSticker(id) {
   selectedStickerId = id;
 
   document.querySelectorAll(".sticker-wrap").forEach(element => {
-
     element.classList.toggle(
       "selected",
       Number(element.dataset.id) === id
     );
-
   });
 
   updateStickerControls();
-
 }
 
 
 // ==========================================
-// START DRAGGING
+// DRAGGING
 // ==========================================
 
 function startDragging(event, wrapper, data) {
@@ -1182,30 +1052,18 @@ function startDragging(event, wrapper, data) {
   event.stopPropagation();
 
   activeDrag = {
-
     id: data.id,
-
     wrapper: wrapper,
-
     data: data,
-
     pointerId: event.pointerId
-
   };
 
   wrapper.classList.add("dragging");
-
 }
-
-
-// ==========================================
-// MOVE STICKER
-// ==========================================
 
 document.addEventListener("pointermove", function(event) {
 
   if (!activeDrag) return;
-
   if (event.pointerId !== activeDrag.pointerId) return;
 
   event.preventDefault();
@@ -1214,11 +1072,8 @@ document.addEventListener("pointermove", function(event) {
 
   if (!rect.width || !rect.height) return;
 
-  let x =
-    ((event.clientX - rect.left) / rect.width) * 100;
-
-  let y =
-    ((event.clientY - rect.top) / rect.height) * 100;
+  let x = ((event.clientX - rect.left) / rect.width) * 100;
+  let y = ((event.clientY - rect.top) / rect.height) * 100;
 
   x = Math.max(5, Math.min(95, x));
   y = Math.max(5, Math.min(95, y));
@@ -1231,11 +1086,6 @@ document.addEventListener("pointermove", function(event) {
 
 }, { passive: false });
 
-
-// ==========================================
-// FINISH DRAGGING
-// ==========================================
-
 function finishDragging(event) {
 
   if (!activeDrag) return;
@@ -1243,14 +1093,10 @@ function finishDragging(event) {
   if (
     event.pointerId !== undefined &&
     event.pointerId !== activeDrag.pointerId
-  ) {
-    return;
-  }
+  ) return;
 
   activeDrag.wrapper.classList.remove("dragging");
-
   activeDrag = null;
-
 }
 
 document.addEventListener("pointerup", finishDragging);
@@ -1258,7 +1104,7 @@ document.addEventListener("pointercancel", finishDragging);
 
 
 // ==========================================
-// REMOVE ONE STICKER
+// REMOVE STICKERS
 // ==========================================
 
 function removeSticker(id) {
@@ -1277,26 +1123,13 @@ function removeSticker(id) {
   updateStickerControls();
 
   statusText.textContent = "Sticker removed.";
-
 }
-
-
-// ==========================================
-// REMOVE SELECTED STICKER
-// ==========================================
 
 function removeSelectedSticker() {
-
-  if (selectedStickerId === null) return;
-
-  removeSticker(selectedStickerId);
-
+  if (selectedStickerId !== null) {
+    removeSticker(selectedStickerId);
+  }
 }
-
-
-// ==========================================
-// REMOVE ALL STICKERS
-// ==========================================
 
 function removeAllStickers() {
 
@@ -1307,14 +1140,12 @@ function removeAllStickers() {
   renderStickers();
   updateStickerControls();
 
-  statusText.textContent =
-    "All stickers removed.";
-
+  statusText.textContent = "All stickers removed.";
 }
 
 
 // ==========================================
-// UPDATE COUNTER AND BUTTONS
+// UPDATE CONTROLS
 // ==========================================
 
 function updateStickerControls() {
@@ -1327,12 +1158,11 @@ function updateStickerControls() {
 
   document.getElementById("removeAllBtn").disabled =
     stickers.length === 0;
-
 }
 
 
 // ==========================================
-// CLICK EMPTY PHOTO AREA TO DESELECT
+// DESELECT WHEN CLICKING EMPTY AREA
 // ==========================================
 
 stage.addEventListener("pointerdown", function(event) {
@@ -1350,9 +1180,7 @@ stage.addEventListener("pointerdown", function(event) {
     });
 
     updateStickerControls();
-
   }
-
 });
 
 
@@ -1369,12 +1197,11 @@ function applyEffects() {
   if (photo) {
     preview.style.filter = filter;
   }
-
 }
 
 
 // ==========================================
-// LOAD STICKER IMAGE FOR SAVING
+// LOAD STICKER FOR EXPORT
 // ==========================================
 
 function loadStickerImage(item) {
@@ -1386,16 +1213,10 @@ function loadStickerImage(item) {
     img.crossOrigin = "anonymous";
 
     img.onload = () => resolve(img);
-
-    // Return null instead of stopping the entire save.
-    // The emoji will be drawn using the device's emoji font.
-
     img.onerror = () => resolve(null);
 
     img.src = stickerURL(item);
-
   });
-
 }
 
 
@@ -1422,25 +1243,22 @@ function drawEmojiFallback(ctx, item, x, y, size) {
   ctx.fillText(item.emoji, x, y, size * 1.25);
 
   ctx.restore();
-
 }
 
 
 // ==========================================
-// SAVE PHOTO WITH FILTERS AND STICKERS
+// SAVE PHOTO
 // ==========================================
 
 async function savePhoto() {
 
   if (!photo) return;
 
-  const saveButton =
-    document.getElementById("saveBtn");
+  const saveButton = document.getElementById("saveBtn");
 
   saveButton.disabled = true;
 
-  statusText.textContent =
-    "Preparing your edited photo...";
+  statusText.textContent = "Preparing your edited photo...";
 
   try {
 
@@ -1451,21 +1269,13 @@ async function savePhoto() {
 
     const ctx = canvas.getContext("2d");
 
-    // Draw filtered photo.
-
     ctx.filter = filters[selectedFilter][1];
 
     ctx.drawImage(
-      photo,
-      0,
-      0,
-      canvas.width,
-      canvas.height
+      photo, 0, 0, canvas.width, canvas.height
     );
 
     ctx.filter = "none";
-
-    // Draw every sticker at its saved position.
 
     for (const data of stickers) {
 
@@ -1473,14 +1283,10 @@ async function savePhoto() {
         Math.min(canvas.width, canvas.height) *
         (data.size / 100);
 
-      const x =
-        canvas.width * data.x / 100;
+      const x = canvas.width * data.x / 100;
+      const y = canvas.height * data.y / 100;
 
-      const y =
-        canvas.height * data.y / 100;
-
-      const stickerImage =
-        await loadStickerImage(data.item);
+      const stickerImage = await loadStickerImage(data.item);
 
       if (stickerImage) {
 
@@ -1494,28 +1300,15 @@ async function savePhoto() {
 
       } else {
 
-        // Fallback if the sticker image cannot load.
-
         drawEmojiFallback(
-          ctx,
-          data.item,
-          x,
-          y,
-          size
+          ctx, data.item, x, y, size
         );
 
       }
-
     }
 
     const blob = await new Promise(resolve => {
-
-      canvas.toBlob(
-        resolve,
-        "image/jpeg",
-        0.95
-      );
-
+      canvas.toBlob(resolve, "image/jpeg", 0.95);
     });
 
     if (!blob) {
@@ -1523,23 +1316,16 @@ async function savePhoto() {
     }
 
     const url = URL.createObjectURL(blob);
-
     const link = document.createElement("a");
 
     link.href = url;
-
-    link.download =
-      "Campus-Capture-" + Date.now() + ".jpg";
+    link.download = "Campus-Capture-" + Date.now() + ".jpg";
 
     document.body.appendChild(link);
-
     link.click();
-
     link.remove();
 
-    setTimeout(() => {
-      URL.revokeObjectURL(url);
-    }, 5000);
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
 
     statusText.textContent =
       "🎉 Your Campus Capture photo has been saved!";
@@ -1556,7 +1342,6 @@ async function savePhoto() {
     saveButton.disabled = false;
 
   }
-
 }
 
 </script>
